@@ -1,0 +1,33 @@
+import { expect, test } from "@playwright/test";
+
+test("filters failed runs, opens a log line, and saves triage details", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Pipeline runs" })).toBeVisible();
+  await page.getByRole("button", { name: "Failed", exact: true }).click();
+  await expect(page).toHaveURL(/status=failed/);
+  await page.getByLabel("Branch", { exact: true }).selectOption("main");
+  await expect(page).toHaveURL(/branch=main/);
+  await expect(page.getByRole("link", { name: "Verify idle connection cleanup" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Integration tests time out" }).click();
+  await page.getByRole("button", { name: /^Test/ }).click();
+  await expect(page.getByRole("heading", { name: "Test logs" })).toBeVisible();
+
+  const search = page.getByRole("textbox", { name: "Search step logs" });
+  await search.fill("timeout");
+  await search.press("Enter");
+  await expect(page.locator("mark")).toHaveText("timeout");
+  await page.getByRole("button", { name: "Copy link to line 43" }).click();
+  const lineLink = await page.getByRole("textbox", { name: "Log line link" }).inputValue();
+  await page.goto(lineLink);
+  await expect(page.locator("#line-43")).toHaveClass("selected-line");
+
+  const note = "Investigate integration database startup " + Date.now();
+  await page.getByLabel("Add a note").fill(note);
+  await page.getByRole("button", { name: "Save note" }).click();
+  await expect(page.getByText(note, { exact: true })).toBeVisible();
+  await page.getByLabel("Triage state").selectOption("investigating");
+  await expect(page.getByLabel("Triage state")).toHaveValue("investigating");
+  await page.reload();
+  await expect(page.getByText(note, { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Triage state")).toHaveValue("investigating");
+});

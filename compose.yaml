@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: triage
+      POSTGRES_USER: triage
+      POSTGRES_PASSWORD: local-triage-password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U triage -d triage"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  backend:
+    build: ./backend
+    environment:
+      DJANGO_DEBUG: "1"
+      DJANGO_ALLOWED_HOSTS: backend,frontend,localhost,127.0.0.1
+      POSTGRES_HOST: db
+      POSTGRES_PASSWORD: local-triage-password
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "python manage.py migrate && python manage.py seed_demo && python manage.py runserver 0.0.0.0:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/overview/', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        DJANGO_API_ORIGIN: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${TRIAGE_BIND_ADDRESS:-127.0.0.1}:${TRIAGE_PORT:-3100}:3000"
+volumes:
+  postgres_data:
