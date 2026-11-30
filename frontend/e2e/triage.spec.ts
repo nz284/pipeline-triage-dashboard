@@ -110,9 +110,12 @@ test("keeps the log search and draft across mobile pane switches", async ({ page
   await panel.getByRole("button", { name: "Logs", exact: true }).click();
   await expect(page.locator("#line-43")).toHaveClass("selected-line");
   await page.getByRole("link", { name: "My workspace" }).click();
-  await page.reload();
+  await expect(page).toHaveURL(/\/workspace$/);
   const recent = page.getByRole("region", { name: "Recently viewed builds" });
-  await recent.getByRole("link", { name: "Integration tests time out" }).click();
+  const savedBuild = recent.getByRole("link", { name: "Integration tests time out" });
+  await expect(savedBuild).toHaveAttribute("href", /line=43/);
+  await page.reload();
+  await savedBuild.click();
   await expect(search).toHaveValue("ERROR");
   await expect(page.getByRole("button", { name: "Wrap lines" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#line-43")).toHaveClass("selected-line");
@@ -153,9 +156,12 @@ test("compares archived reports and keeps favorites and filters after reload", a
   await expect(page.getByRole("checkbox", { name: "Only show differences" })).toBeChecked();
 
   await page.getByRole("link", { name: "My workspace" }).click();
-  await page.reload();
+  await expect(page).toHaveURL(/\/workspace$/);
   const favorites = page.getByRole("region", { name: "Favorite reports" });
-  await expect(favorites.getByRole("link", { name: titles[0] })).toBeVisible();
+  const favorite = favorites.getByRole("link", { name: titles[0] });
+  await expect(favorite).toBeVisible();
+  await page.reload();
+  await expect(favorite).toBeVisible();
   const filters = page.getByRole("region", { name: "Saved filters" });
   await filters.getByRole("link", { name: /Analysis history/ }).click();
   await expect(page.getByLabel("Report source")).toHaveValue("demo");
