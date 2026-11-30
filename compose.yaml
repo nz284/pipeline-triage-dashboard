@@ -12,12 +12,23 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  mongo:
+    image: mongo:8.0
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand({ping: 1}).ok ? 0 : 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
   backend:
     build: ./backend
     environment:
       DJANGO_DEBUG: "1"
       DJANGO_ALLOWED_HOSTS: backend,frontend,localhost,127.0.0.1
       POSTGRES_HOST: db
+      TRIAGE_MONGO_URL: "${TRIAGE_MONGO_URL:-mongodb://mongo:27017/}"
+      TRIAGE_MONGO_DATABASE: "${TRIAGE_MONGO_DATABASE:-triage_history}"
       CI_AGENT_URL: "${CI_AGENT_URL:-}"
       CI_AGENT_API_TOKEN: "${CI_AGENT_API_TOKEN:-}"
       CI_AGENT_REPOSITORY: "${CI_AGENT_REPOSITORY:-}"
@@ -25,6 +36,8 @@ services:
       POSTGRES_PASSWORD: local-triage-password
     depends_on:
       db:
+        condition: service_healthy
+      mongo:
         condition: service_healthy
     command: ["sh", "-c", "python manage.py migrate && python manage.py seed_demo && python manage.py runserver 0.0.0.0:8000"]
     healthcheck:
@@ -44,3 +57,4 @@ services:
       - "${TRIAGE_BIND_ADDRESS:-127.0.0.1}:${TRIAGE_PORT:-3100}:3000"
 volumes:
   postgres_data:
+  mongo_data:

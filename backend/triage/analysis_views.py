@@ -3,6 +3,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from . import archive
 from .agent_client import ProviderError, configured_agent_origin, request_analysis
 from .models import Build, BuildStatus, GitHubRun, LogLine
 
@@ -21,6 +22,12 @@ class BuildAnalysis(APIView):
         build = get_object_or_404(Build.objects.select_related("github_run"), pk=build_id)
         if build.status != BuildStatus.FAILED:
             return unavailable("Analysis is available for failed builds.", submit)
+        try:
+            saved = archive.snapshot(build)
+        except archive.ARCHIVE_ERRORS:
+            saved = None
+        if saved:
+            return Response({**saved["analysis"], "archive_id": saved["id"]})
         run = getattr(build, "github_run", None)
         if not run:
             return demo_analysis(build, submit)
@@ -36,7 +43,17 @@ class BuildAnalysis(APIView):
             return Response({"detail": str(error)}, status=502)
         if submit:
             GitHubRun.objects.filter(pk=run.pk).update(analysis_id=analysis_id)
+        if result["status"] == "COMPLETED":
+            return archive_response(build, run, result)
         return Response(result, status=202 if submit and result["status"] in {"PENDING", "RUNNING"} else 200)
+
+
+def archive_response(build, run, analysis):
+    try:
+        saved = archive.store_report(build, run, analysis)
+    except archive.ARCHIVE_ERRORS:
+        return Response({**analysis, "archive_available": False})
+    return Response({**saved["analysis"], "archive_id": saved["id"]})
 
 
 def unavailable(message, submit):
@@ -51,7 +68,7 @@ def demo_analysis(build, submit):
         return unavailable("No GitHub run is linked to this build.", submit)
     if not submit:
         return Response({"mode": "demo", "status": "NOT_STARTED"})
-    return Response({
+    return archive_response(build, None, {
         "mode": "demo",
         "status": "COMPLETED",
         "report": {

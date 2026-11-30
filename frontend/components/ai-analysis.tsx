@@ -4,43 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import type { Analysis } from "@/lib/analysis";
+import { AnalysisReport } from "./analysis-report";
 import { ErrorState } from "./ui";
-
-type Evidence = {
-  id: string;
-  kind: string;
-  location: string;
-  data: unknown;
-  step_id?: number;
-  line?: number;
-};
-
-type Report = {
-  category: string;
-  certainty: string;
-  summary: string;
-  evidenceIds: string[];
-  recommendations: string[];
-};
-
-type Analysis = {
-  mode: "demo" | "agent" | "unavailable";
-  status: "NOT_STARTED" | "PENDING" | "RUNNING" | "COMPLETED" | "FAILED";
-  detail?: string;
-  report?: Report | null;
-  evidence?: Evidence[];
-  error_code?: string | null;
-};
 
 function waiting(analysis?: Analysis) {
   return analysis?.status === "PENDING" || analysis?.status === "RUNNING";
-}
-
-function evidenceText(data: unknown) {
-  if (typeof data === "object" && data !== null && "text" in data && typeof data.text === "string") {
-    return data.text;
-  }
-  return JSON.stringify(data, null, 2);
 }
 
 export function AiAnalysis({ buildId, lineUrl }: {
@@ -58,11 +27,12 @@ export function AiAnalysis({ buildId, lineUrl }: {
   });
   const submit = useMutation({
     mutationFn: () => api<Analysis>(path, { method: "POST" }),
-    onSuccess: (result) => client.setQueryData<Analysis>(queryKey, result),
+    onSuccess: (result) => {
+      client.setQueryData<Analysis>(queryKey, result);
+      if (result.archive_id) void client.invalidateQueries({ queryKey: ["analysis-history"] });
+    },
   });
   const result = query.data;
-  const report = result?.report;
-  const evidence = result?.evidence?.filter((item) => report?.evidenceIds.includes(item.id)) ?? [];
 
   return (
     <section className="panel analysis-panel" aria-labelledby="analysis-title">
@@ -88,29 +58,13 @@ export function AiAnalysis({ buildId, lineUrl }: {
         {result?.status === "FAILED" && (
           <p role="alert" className="form-error">Analysis failed{result.error_code ? " (" + result.error_code + ")" : ""}.</p>
         )}
-        {report && (
-          <div className="analysis-report">
-            <p className="report-meta">{report.category.replaceAll("_", " ")} · {report.certainty}</p>
-            <div><h3>Diagnosis</h3><p>{report.summary}</p></div>
-            {!!report.recommendations.length && (
-              <div><h3>Suggested next steps</h3><ul>
-                {report.recommendations.map((item, index) => <li key={index}>{item}</li>)}
-              </ul></div>
-            )}
-            {!!evidence.length && <h3>Evidence</h3>}
-            {evidence.map((item) => (
-              <details key={item.id} className="analysis-evidence" open={result?.mode === "demo"}>
-                <summary>{item.id} · {item.location}</summary>
-                <pre>{evidenceText(item.data)}</pre>
-                {item.step_id !== undefined && item.line !== undefined && (
-                  <Link className="evidence-link" href={lineUrl(item.step_id, item.line)}>
-                    Open log line {item.line}
-                  </Link>
-                )}
-              </details>
-            ))}
-          </div>
+        {result && <AnalysisReport analysis={result} lineUrl={lineUrl} />}
+        {result?.archive_id && (
+          <Link className="evidence-link justify-self-start" href={"/analysis-history/" + result.archive_id}>
+            Open archived report and feedback
+          </Link>
         )}
+        {result?.archive_available === false && <p className="analysis-mode">This result could not be saved to history.</p>}
       </div>
     </section>
   );

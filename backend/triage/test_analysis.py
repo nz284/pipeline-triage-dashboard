@@ -30,7 +30,7 @@ AGENT_PAYLOAD = {
 }
 
 
-@override_settings(CI_AGENT_URL="http://agent:8090", CI_AGENT_API_TOKEN=FIXTURE_TOKEN, CI_AGENT_REPOSITORY=REPOSITORY, CI_AGENT_GITHUB_TOKEN="")
+@override_settings(CI_AGENT_URL="http://agent:8090", CI_AGENT_API_TOKEN=FIXTURE_TOKEN, CI_AGENT_REPOSITORY=REPOSITORY, CI_AGENT_GITHUB_TOKEN="", TRIAGE_MONGO_URL="")
 class BuildAnalysisTests(APITestCase):
     @classmethod
     def setUpTestData(cls):

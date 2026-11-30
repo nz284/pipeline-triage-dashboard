@@ -40,3 +40,6 @@ CI_AGENT_URL = os.getenv("CI_AGENT_URL", "").strip().rstrip("/")
 CI_AGENT_API_TOKEN = os.getenv("CI_AGENT_API_TOKEN", "").strip()
 CI_AGENT_REPOSITORY = os.getenv("CI_AGENT_REPOSITORY", "").strip()
 CI_AGENT_GITHUB_TOKEN = os.getenv("CI_AGENT_GITHUB_TOKEN", "").strip()
+
+TRIAGE_MONGO_URL = os.getenv("TRIAGE_MONGO_URL", "").strip()
+TRIAGE_MONGO_DATABASE = os.getenv("TRIAGE_MONGO_DATABASE", "triage_history")

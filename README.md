@@ -8,6 +8,7 @@ Build Triage is a CI/CD investigation dashboard. It takes a developer from a fai
 - Inspect the steps in a build, including their outcomes and durations.
 - Search within step logs, navigate the results, and copy a link that opens the relevant page and highlights the exact line.
 - Review an AI failure diagnosis with evidence, certainty, and suggested next steps.
+- Search archived diagnoses by build, repository, diagnosis, or cited evidence. Save reviewer feedback with each report.
 - Add investigation notes and move a build through Open, Investigating, and Resolved.
 
 The local workspace includes synthetic build and log data. Running builds are polled every five seconds. The sample running build stays running because the seeded workspace has no live CI provider.
@@ -20,7 +21,7 @@ Prerequisite: Docker with the Compose plugin.
 docker compose up --build --wait
 ```
 
-Open [http://localhost:3100](http://localhost:3100). Compose starts PostgreSQL, runs Django migrations and the demo seed command, and then starts the Next.js app. The first build downloads the base images and dependencies.
+Open [http://localhost:3100](http://localhost:3100). Compose starts PostgreSQL and MongoDB, runs Django migrations and the demo seed command, and then starts the Next.js app. The first build downloads the base images and dependencies.
 
 Try **Failed → Integration tests time out → Test → Search for `timeout`**. Click line **43** to copy a direct link. Add an investigation note or change the triage status and reload to verify that your change was saved.
 
@@ -28,7 +29,7 @@ Try **Failed → Integration tests time out → Test → Search for `timeout`**.
 docker compose down
 ```
 
-The PostgreSQL volume is retained across restarts. Set `TRIAGE_PORT` to use a different host port. For example, use `TRIAGE_PORT=3101 docker compose up --build --wait` in a POSIX shell or `$env:TRIAGE_PORT = '3101'` before running Compose in PowerShell.
+The PostgreSQL and MongoDB volumes are retained across restarts. Set `TRIAGE_PORT` to use a different host port. For example, use `TRIAGE_PORT=3101 docker compose up --build --wait` in a POSIX shell or `$env:TRIAGE_PORT = '3101'` before running Compose in PowerShell.
 
 ## AI failure analysis
 
@@ -59,6 +60,14 @@ docker compose -f compose.yaml -f compose.agent.yaml exec backend python manage.
 
 Open the printed `/builds/…` path and click **Analyze failure**. The dashboard imports verified metadata. The agent collects and redacts its own logs and source excerpts, which appear in the result. The build links to the original GitHub attempt for its full logs. A report requires review even when it cites valid evidence.
 
+## Analysis history and reviewer feedback
+
+In a failed build, click **Show sample analysis** or **Analyze failure**. Completed diagnoses are archived automatically. Open **Analysis history** to search titles, repositories, diagnoses, recommendations, and cited evidence. Filter by **Agent reports** or **Samples** to distinguish live and demo results. Open a report to mark it **Helpful** or **Needs correction** and add a note. The demo keeps one editable review per report.
+
+MongoDB stores the diagnosis and its evidence together as a document. An indexed text query supports cross-build search. PostgreSQL continues to own builds, run mappings, and investigation notes. A report is archived once per build, and reloading or resubmitting preserves its saved feedback. The dashboard can read archived results while the agent is unavailable. If MongoDB is unavailable at runtime, new diagnoses can still be displayed and the UI reports when an archive write fails.
+
+The default Compose MongoDB instance is accessible on the internal network. To use an existing deployment, set `TRIAGE_MONGO_URL` and optionally `TRIAGE_MONGO_DATABASE`. Use a separate database for each dashboard deployment and credentials with access to its collection and indexes.
+
 ## Architecture
 
 ```mermaid
@@ -66,6 +75,7 @@ flowchart LR
   Browser["React dashboard"] --> Next["Next.js proxy"]
   Next --> Django["Django REST API"]
   Django --> Postgres["PostgreSQL"]
+  Django --> Mongo["MongoDB report archive"]
   Django --> Agent["Java CI agent"]
   Agent --> GitHub["GitHub Actions"]
   Agent --> Model["Model provider"]
@@ -88,6 +98,9 @@ Requests can be made through the web application's `/api/` path. The list endpoi
 | PATCH | `/api/builds/{id}/` | Update triage status with `{"triage_status":"investigating"}` |
 | GET | `/api/builds/{id}/analysis/` | Read analysis availability, status, or the completed report |
 | POST | `/api/builds/{id}/analysis/` | Show the sample diagnosis or enqueue the verified GitHub run attempt |
+| GET | `/api/analysis-history/?q=timeout&mode=agent&page=1` | Search and filter archived diagnoses |
+| GET | `/api/analysis-history/{id}/` | Read a saved report, cited evidence, and feedback |
+| PUT | `/api/analysis-history/{id}/feedback/` | Save or replace the local review with `{"verdict":"needs_review","note":"Verify service readiness."}` |
 | GET | `/api/builds/{id}/notes/?page=1` | List investigation notes |
 | POST | `/api/builds/{id}/notes/` | Save a note with `{"body":"Investigate database startup time."}` |
 
@@ -105,4 +118,4 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Use `PLAYWRIGHT_BASE_URL` if you changed the host or port. Browser tests exercise filtering, log search, direct links, note persistence, and the demo diagnosis against the Compose stack. Django tests verify the agent request and response mapping with controlled fixtures. Live results require the configured GitHub and model services. The sample workspace has write access for local demonstration. Add authentication and authorization before hosting it for other users.
+Use `PLAYWRIGHT_BASE_URL` if you changed the host or port. Browser tests exercise filtering, log search, direct links, note persistence, the demo diagnosis, archived search, and reviewer feedback against the Compose stack. Django tests verify the agent request and response mapping with controlled fixtures. Live results require the configured GitHub and model services. The sample workspace has write access for local demonstration. Add authentication and authorization before hosting it for other users.
