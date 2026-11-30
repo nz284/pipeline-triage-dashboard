@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Activity, GitBranch, History } from "lucide-react";
+import { Activity, GitBranch, History, Bookmark } from "lucide-react";
 import Link from "next/link";
 import { Providers } from "@/components/providers";
 import "./globals.css";
@@ -20,6 +20,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <nav aria-label="Primary" className="primary-nav">
               <Link href="/" className="nav-link"><GitBranch size={16} /> Builds</Link>
               <Link href="/analysis-history" className="nav-link"><History size={16} /> Analysis history</Link>
+              <Link href="/workspace" className="nav-link"><Bookmark size={16} /> My workspace</Link>
             </nav>
           </div>
         </header>

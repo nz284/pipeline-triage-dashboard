@@ -8,7 +8,8 @@ Build Triage is a CI/CD investigation dashboard. It takes a developer from a fai
 - Inspect the steps in a build, including their outcomes and durations.
 - Search within step logs, navigate the results, and copy a link that opens the relevant page and highlights the exact line.
 - Review an AI failure diagnosis with evidence, certainty, and suggested next steps.
-- Search archived diagnoses by build, repository, diagnosis, or cited evidence. Save reviewer feedback with each report.
+- Search archived diagnoses and compare two reports side by side. Save reviewer feedback with each report.
+- Resume recently viewed builds and reuse favorite reports and saved filters from My workspace.
 - Add investigation notes and move a build through Open, Investigating, and Resolved.
 
 The local workspace includes synthetic build and log data. Running builds are polled every five seconds. The sample running build stays running because the seeded workspace has no live CI provider.
@@ -68,6 +69,16 @@ MongoDB stores the diagnosis and its evidence together as a document. An indexed
 
 The default Compose MongoDB instance is accessible on the internal network. To use an existing deployment, set `TRIAGE_MONGO_URL` and optionally `TRIAGE_MONGO_DATABASE`. Use a separate database for each dashboard deployment and credentials with access to its collection and indexes.
 
+## Frontend investigation workspace
+
+The desktop build detail keeps pipeline steps, logs, and the investigation sidebar in view. Narrow screens have **Logs**, **AI**, and **Notes** controls. The step, search, level, wrap setting, and selected log line are represented in the URL. Opening cited demo evidence loads the original log page and pins the referenced line, even when a level filter would hide it. **Return to search** restores the previous search results.
+
+Log level filters apply to the loaded page. **Wrap lines** makes long output readable in a narrow pane. With the log output focused, press **n** or **p** to move between matches on the current page.
+
+In **Analysis history**, select two reports and click **Compare reports**. The comparison loads both reports in parallel and can show only fields that differ. Copy the comparison URL to retain both report selections and the differences toggle.
+
+**My workspace** keeps recent build positions, favorite reports, and saved filters in the current browser. Save the active filters from Builds or Analysis history and favorite a report from its history row or detail page.
+
 ## Architecture
 
 ```mermaid
@@ -118,4 +129,4 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Use `PLAYWRIGHT_BASE_URL` if you changed the host or port. Browser tests exercise filtering, log search, direct links, note persistence, the demo diagnosis, archived search, and reviewer feedback against the Compose stack. Django tests verify the agent request and response mapping with controlled fixtures. Live results require the configured GitHub and model services. The sample workspace has write access for local demonstration. Add authentication and authorization before hosting it for other users.
+Use `PLAYWRIGHT_BASE_URL` if you changed the host or port. Browser tests exercise filtering, log search, direct links, note persistence, the demo diagnosis, archived search, reviewer feedback, mobile pane switches, keyboard log navigation, report comparison, and local workspace persistence against the Compose stack. Django tests verify the agent request and response mapping with controlled fixtures. Live results require the configured GitHub and model services. The sample workspace has write access for local demonstration. Add authentication and authorization before hosting it for other users.

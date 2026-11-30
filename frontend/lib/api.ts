@@ -63,3 +63,8 @@ export function positive(value: string | null, maximum: number) {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 && parsed <= maximum ? parsed : undefined;
 }
+
+export function logSharePath(buildId: number, stepId: number, line: number) {
+  const params = new URLSearchParams({ step: String(stepId), line: String(line) });
+  return "/builds/" + buildId + "?" + params + "#log-title";
+}

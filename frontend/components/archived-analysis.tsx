@@ -1,19 +1,18 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, MessageSquare, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import type { ArchivedReport, Feedback } from "@/lib/analysis";
-import { api, displayDate } from "@/lib/api";
+import { useArchivedReport } from "@/lib/analysis-query";
+import { api, displayDate, logSharePath } from "@/lib/api";
 import { AnalysisReport } from "./analysis-report";
 import { ErrorState } from "./ui";
+import { FavoriteButton } from "./workspace-controls";
 
 export function ArchivedAnalysis({ id }: { id: string }) {
-  const query = useQuery({
-    queryKey: ["archived-report", id],
-    queryFn: ({ signal }) => api<ArchivedReport>("analysis-history/" + encodeURIComponent(id) + "/", { signal }),
-  });
+  const query = useArchivedReport(id);
   const record = query.data;
   const buildUrl = record ? "/builds/" + record.build_id : "";
 
@@ -30,6 +29,7 @@ export function ArchivedAnalysis({ id }: { id: string }) {
               <p>{record.repository} · {record.branch} · <time dateTime={record.stored_at}>{displayDate(record.stored_at)}</time></p>
             </div>
             <div className="primary-nav">
+              <FavoriteButton id={record.id} title={record.build_title} />
               <Link href={buildUrl} className="button">Open build</Link>
               {record.github_run_url && <a href={record.github_run_url} className="button">GitHub run</a>}
             </div>
@@ -40,10 +40,7 @@ export function ArchivedAnalysis({ id }: { id: string }) {
               <p className="analysis-mode">{record.analysis.mode === "agent" ? "CI Failure Agent" : "Sample analysis · No model call"}</p>
             </div>
             <div className="analysis-body">
-              <AnalysisReport analysis={record.analysis} lineUrl={(step, line) => {
-                const params = new URLSearchParams({ step: String(step), line: String(line) });
-                return buildUrl + "?" + params + "#log-title";
-              }} />
+              <AnalysisReport analysis={record.analysis} lineUrl={(step, line) => logSharePath(record.build_id, step, line)} />
             </div>
           </section>
           <ReviewForm key={record.id} record={record} />

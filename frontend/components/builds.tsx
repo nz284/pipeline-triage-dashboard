@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent } from "react";
 import { api, Build, displayDate, duration, Overview, Page, positive } from "@/lib/api";
 import { ErrorState, Pager, Status } from "./ui";
+import { SaveFilterButton } from "./workspace-controls";
 
 const tabs = [["", "All runs"], ["failed", "Failed"], ["passed", "Passed"], ["running", "Running"]];
 const metrics = [
@@ -40,6 +41,8 @@ export function Builds() {
   if (status) query.set("status", status);
   if (branch) query.set("branch", branch);
   if (keyword) query.set("q", keyword);
+  const savedCriteria = new URLSearchParams(query);
+  savedCriteria.delete("page");
   const overview = useQuery({
     queryKey: ["overview"], queryFn: ({ signal }) => api<Overview>("overview/", { signal }),
     refetchInterval: ({ state }) => state.data?.running ? 5000 : false,
@@ -84,6 +87,7 @@ export function Builds() {
               {branch && !overview.data?.branches.includes(branch) && <option value={branch}>{branch}</option>}
               {overview.data?.branches.map((item) => <option key={item}>{item}</option>)}
             </select></label>
+            <SaveFilterButton area="builds" query={savedCriteria.toString()} />
           </div>
         </div>
         {builds.isPending && <p className="loading" role="status">Loading builds…</p>}

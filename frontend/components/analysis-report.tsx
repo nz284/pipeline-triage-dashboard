@@ -1,11 +1,31 @@
 import Link from "next/link";
-import type { Analysis } from "@/lib/analysis";
+import type { Analysis, Evidence } from "@/lib/analysis";
 
-function evidenceText(data: unknown) {
-  if (typeof data === "object" && data !== null && "text" in data && typeof data.text === "string") {
-    return data.text;
-  }
-  return JSON.stringify(data, null, 2);
+export function evidenceText(data: unknown) {
+  if (typeof data === "object" && data !== null && "text" in data && typeof data.text === "string") return data.text;
+  return JSON.stringify(data, null, 2) ?? "";
+}
+
+export function citedEvidence(analysis: Analysis) {
+  return analysis.evidence?.filter((item) => analysis.report?.evidenceIds.includes(item.id)) ?? [];
+}
+
+export function CitedEvidence({ evidence, lineUrl, open }: {
+  evidence: Evidence[];
+  lineUrl: (step: number, line: number) => string;
+  open?: boolean;
+}) {
+  return <>{evidence.map((item) => (
+    <details key={item.id} className="analysis-evidence" open={open}>
+      <summary>{item.id} · {item.location}</summary>
+      <pre>{evidenceText(item.data)}</pre>
+      {item.step_id !== undefined && item.line !== undefined && (
+        <Link className="evidence-link" href={lineUrl(item.step_id, item.line)}>
+          Open log line {item.line}
+        </Link>
+      )}
+    </details>
+  ))}</>;
 }
 
 export function AnalysisReport({ analysis, lineUrl }: {
@@ -14,7 +34,7 @@ export function AnalysisReport({ analysis, lineUrl }: {
 }) {
   const report = analysis.report;
   if (!report) return null;
-  const evidence = analysis.evidence?.filter((item) => report.evidenceIds.includes(item.id)) ?? [];
+  const evidence = citedEvidence(analysis);
   return (
     <div className="analysis-report">
       <p className="report-meta">{report.category.replaceAll("_", " ")} · {report.certainty}</p>
@@ -25,17 +45,7 @@ export function AnalysisReport({ analysis, lineUrl }: {
         </ul></div>
       )}
       {!!evidence.length && <h3>Evidence</h3>}
-      {evidence.map((item) => (
-        <details key={item.id} className="analysis-evidence" open={analysis.mode === "demo"}>
-          <summary>{item.id} · {item.location}</summary>
-          <pre>{evidenceText(item.data)}</pre>
-          {item.step_id !== undefined && item.line !== undefined && (
-            <Link className="evidence-link" href={lineUrl(item.step_id, item.line)}>
-              Open log line {item.line}
-            </Link>
-          )}
-        </details>
-      ))}
+      <CitedEvidence evidence={evidence} lineUrl={lineUrl} open={analysis.mode === "demo"} />
     </div>
   );
 }
