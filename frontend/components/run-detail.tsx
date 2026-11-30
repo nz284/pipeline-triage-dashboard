@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { api, BuildDetail, displayDate, duration, LogLine, Note, Page, positive, TriageStatus } from "@/lib/api";
+import { AiAnalysis } from "./ai-analysis";
 import { ErrorState, Pager, Status } from "./ui";
 
 export function RunDetail({ id }: { id: string }) {
@@ -54,11 +55,12 @@ export function RunDetail({ id }: { id: string }) {
                 <span><GitBranch size={15} />{record.branch}</span><code>{record.commit_sha.slice(0, 7)}</code>
                 <span><Clock3 size={15} />{duration(record.duration_seconds)}</span>
                 <time dateTime={record.started_at}>{displayDate(record.started_at)}</time>
+                {record.github_run_url && <a className="evidence-link" href={record.github_run_url}>View GitHub run attempt</a>}
               </div>
             </div>
             <Status value={record.status} />
           </div>
-          <div className="detail-grid">
+          {(!record.github_run_url || !!record.steps.length) && <div className="detail-grid">
             <section className="panel steps-panel" aria-labelledby="steps-title">
               <div className="panel-heading"><h2 id="steps-title">Pipeline steps</h2></div>
               <ol>
@@ -80,7 +82,13 @@ export function RunDetail({ id }: { id: string }) {
                 lineUrl={(number) => url(new URLSearchParams({ step: String(step.id), line: String(number) }))}
               />
             )}
-          </div>
+          </div>}
+          {record.status === "failed" && (
+            <AiAnalysis
+              buildId={record.id}
+              lineUrl={(stepId, line) => url(new URLSearchParams({ step: String(stepId), line: String(line) })) + "#log-title"}
+            />
+          )}
           <Notes buildId={record.id} triage={record.triage_status} />
         </>
       )}

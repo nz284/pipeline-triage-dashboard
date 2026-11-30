@@ -58,7 +58,7 @@ class Overview(APIView):
 
 class BuildDetail(APIView):
     def get(self, request, build_id):
-        build = get_object_or_404(Build.objects.prefetch_related("steps"), pk=build_id)
+        build = get_object_or_404(Build.objects.select_related("github_run").prefetch_related("steps"), pk=build_id)
         return Response(BuildDetailSerializer(build).data)
 
     def patch(self, request, build_id):

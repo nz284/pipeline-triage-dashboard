@@ -18,6 +18,10 @@ services:
       DJANGO_DEBUG: "1"
       DJANGO_ALLOWED_HOSTS: backend,frontend,localhost,127.0.0.1
       POSTGRES_HOST: db
+      CI_AGENT_URL: "${CI_AGENT_URL:-}"
+      CI_AGENT_API_TOKEN: "${CI_AGENT_API_TOKEN:-}"
+      CI_AGENT_REPOSITORY: "${CI_AGENT_REPOSITORY:-}"
+      CI_AGENT_GITHUB_TOKEN: "${CI_AGENT_GITHUB_TOKEN:-}"
       POSTGRES_PASSWORD: local-triage-password
     depends_on:
       db:

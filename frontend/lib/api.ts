@@ -23,7 +23,7 @@ export type Step = {
   duration_seconds: number | null;
 };
 
-export type BuildDetail = Build & { steps: Step[] };
+export type BuildDetail = Build & { steps: Step[]; github_run_url: string | null };
 export type Overview = { total: number; passed: number; failed: number; running: number; branches: string[] };
 export type Page<T> = { items: T[]; page: number; page_size: number; total: number };
 export type LogLine = { number: number; text: string };

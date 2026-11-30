@@ -59,3 +59,20 @@ class Note(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+
+
+class GitHubRun(models.Model):
+    build = models.OneToOneField(Build, on_delete=models.CASCADE, related_name="github_run")
+    repository = models.CharField(max_length=100)
+    run_id = models.PositiveBigIntegerField()
+    run_attempt = models.PositiveIntegerField()
+    analysis_id = models.UUIDField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["repository", "run_id", "run_attempt"], name="github_run_attempt_unique"),
+        ]
+
+    @property
+    def url(self):
+        return f"https://github.com/{self.repository}/actions/runs/{self.run_id}/attempts/{self.run_attempt}"

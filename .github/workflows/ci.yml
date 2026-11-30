@@ -14,6 +14,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Validate optional agent configuration
+        env:
+          CI_AGENT_API_TOKEN: test-fixture-api-token-at-least-32-characters
+          CI_AGENT_WEBHOOK_SECRET: test-fixture-webhook-secret-at-least-32-characters
+          CI_AGENT_DB_PASSWORD: test-fixture-db-password
+          CI_AGENT_REPOSITORY: nz284/pipeline-triage-dashboard
+        run: docker compose -f compose.yaml -f compose.agent.yaml config --quiet
       - run: docker compose up -d --build --wait
       - run: docker compose exec -T backend python manage.py makemigrations --check --dry-run
       - run: docker compose exec -T backend python manage.py test

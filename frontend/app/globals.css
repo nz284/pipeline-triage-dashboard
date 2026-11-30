@@ -132,3 +132,16 @@ mark { background: #ffe391; color: #21180a; border-radius: 2px; }
   .metric { padding: .65rem; gap: .45rem; }
   .metric-icon { width: 1.95rem; height: 1.95rem; }
 }
+
+.analysis-panel { margin-top: 1rem; }
+.analysis-panel .panel-heading { flex-wrap: wrap; }
+.analysis-body { display: grid; gap: 1rem; padding: 1rem 1.15rem; }
+.analysis-mode, .report-meta { color: var(--muted); font-size: .875rem; }
+.analysis-report { display: grid; gap: .8rem; }
+.analysis-report h3 { font-size: .94rem; font-weight: 680; }
+.analysis-report ul { list-style: disc; margin: .35rem 0 0 1.25rem; }
+.analysis-evidence { border: 1px solid var(--line); border-radius: 7px; min-width: 0; }
+.analysis-evidence summary { cursor: pointer; padding: .65rem; overflow-wrap: anywhere; }
+.analysis-evidence pre { overflow: auto; max-height: 16rem; padding: .75rem; color: #d3deee; background: #0b111b; font-size: .875rem; }
+.analysis-evidence .evidence-link { display: inline-block; margin: .65rem; }
+.evidence-link { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }

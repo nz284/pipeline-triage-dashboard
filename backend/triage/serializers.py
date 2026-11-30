@@ -20,9 +20,14 @@ class StepSerializer(serializers.ModelSerializer):
 
 class BuildDetailSerializer(BuildSerializer):
     steps = StepSerializer(many=True, read_only=True)
+    github_run_url = serializers.SerializerMethodField()
 
     class Meta(BuildSerializer.Meta):
-        fields = (*BuildSerializer.Meta.fields, "steps")
+        fields = (*BuildSerializer.Meta.fields, "steps", "github_run_url")
+
+    def get_github_run_url(self, build):
+        run = getattr(build, "github_run", None)
+        return run.url if run else None
 
 
 class BuildFilters(serializers.Serializer):

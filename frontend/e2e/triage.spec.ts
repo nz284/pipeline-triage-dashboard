@@ -31,3 +31,16 @@ test("filters failed runs, opens a log line, and saves triage details", async ({
   await expect(page.getByText(note, { exact: true })).toBeVisible();
   await expect(page.getByLabel("Triage state")).toHaveValue("investigating");
 });
+
+test("shows a labeled sample diagnosis and jumps to its evidence line", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Integration tests time out" }).click();
+  const analysis = page.getByRole("region", { name: "AI analysis" });
+  await expect(analysis.getByText("Sample analysis · No model call")).toBeVisible();
+  await analysis.getByRole("button", { name: "Show sample analysis" }).click();
+  await expect(analysis.getByRole("heading", { name: "Diagnosis" })).toBeVisible();
+  await expect(analysis.getByText("POSSIBLE", { exact: false })).toBeVisible();
+  await analysis.getByRole("link", { name: "Open log line 43" }).click();
+  await expect(page).toHaveURL(/line=43#log-title$/);
+  await expect(page.locator("#line-43")).toHaveClass("selected-line");
+});
